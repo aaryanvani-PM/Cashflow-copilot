@@ -12,7 +12,11 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const JWT_SECRET = process.env.JWT_SECRET || 'copilot-fintech-jwt-secret-key-2026';
+const JWT_SECRET = process.env.JWT_SECRET;
+const DEMO_AUTH_ENABLED = process.env.ALLOW_DEMO_AUTH === 'true';
+// Fail closed: no hardcoded fallback secret. Authenticated endpoints return
+// 503 unless a strong JWT_SECRET (>=32 chars) is configured server-side.
+const authConfigured = Boolean(JWT_SECRET && JWT_SECRET.length >= 32);
 
 app.use(express.json());
 
@@ -32,6 +36,9 @@ export interface AuthenticatedRequest extends Request {
 }
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!authConfigured) {
+    return res.status(503).json({ error: 'Authentication is not configured on this deployment.', code: 'AUTH_NOT_CONFIGURED' });
+  }
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({
@@ -42,7 +49,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 
   const token = authHeader.split(' ')[1];
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET as string);
     req.user = decoded;
     next();
   } catch (err: any) {
@@ -54,24 +61,44 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   }
 }
 
-// 1. Auth Endpoint: Generate a valid session JWT token
+// 1. Demo auth endpoint: disabled unless ALLOW_DEMO_AUTH=true AND a strong
+// JWT_SECRET is set. This is a prototype pattern demo, not real sign-in:
+// anyone who can reach an enabled demo deployment can mint a demo token, so
+// never enable it on a deployment holding real financial data.
 app.post('/api/auth/token', (req: Request, res: Response) => {
+  if (!DEMO_AUTH_ENABLED || !authConfigured) {
+    return res.status(503).json({ error: 'Demo authentication is disabled on this deployment.', code: 'DEMO_AUTH_DISABLED' });
+  }
   const payload = {
     sub: 'usr_executive_9021',
     name: 'Executive Portfolio Holder',
     email: 'executive@cashflowcopilot.internal',
-    scope: ['transactions:read', 'transactions:enrich', 'remediations:execute'],
+    scope: ['transactions:enrich'], demo: true,
     iat: Math.floor(Date.now() / 1000),
   };
 
-  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign(payload, JWT_SECRET, { expiresIn: '15m' });
   res.json({
     token,
-    expiresIn: '7d',
+    expiresIn: '15m',
     tokenType: 'Bearer',
     claims: payload,
   });
 });
+
+// Simple per-IP rate limit for the model-backed endpoint (prototype-grade;
+// use a shared store / gateway limiter in production).
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(maxPerMinute: number) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const key = req.ip || 'unknown';
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+    if (!bucket || now > bucket.resetAt) { rateBuckets.set(key, { count: 1, resetAt: now + 60_000 }); return next(); }
+    if (bucket.count >= maxPerMinute) return res.status(429).json({ error: 'Too many requests. Please wait a minute and retry.', code: 'RATE_LIMITED' });
+    bucket.count += 1; return next();
+  };
+}
 
 // 2. Health & Status
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -79,12 +106,14 @@ app.get('/api/health', (_req: Request, res: Response) => {
     status: 'healthy',
     copilotEngine: 'Gemini 2.5 Flash',
     geminiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+    authConfigured,
+    demoAuthEnabled: DEMO_AUTH_ENABLED && authConfigured,
     serverTime: new Date().toISOString(),
   });
 });
 
 // 3. Protected AI Transaction Enrichment Endpoint
-app.post('/api/parse-transaction', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+app.post('/api/parse-transaction', rateLimit(20), requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const { rawText, currencyHint = 'INR' } = req.body;
 
   if (!rawText || typeof rawText !== 'string' || !rawText.trim()) {

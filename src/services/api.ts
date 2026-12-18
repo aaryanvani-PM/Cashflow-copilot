@@ -26,10 +26,10 @@ export async function getAuthToken(): Promise<string> {
     localStorage.setItem('copilot_jwt_token', data.token);
     return data.token;
   } catch (err) {
-    console.warn('Using client-side fallback JWT mock:', err);
-    const mock = 'copilot_simulated_jwt_bearer_token';
-    cachedToken = mock;
-    return mock;
+    // No client-side mock token: if demo auth is disabled server-side, surface
+    // that honestly instead of sending a fake credential.
+    resetAuthToken();
+    throw new Error('Demo authentication is disabled on this deployment, so live enrichment is unavailable. Sample data still works.');
   }
 }
 

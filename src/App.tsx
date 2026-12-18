@@ -154,7 +154,7 @@ export default function App() {
     const report = `# CASHFLOW COPILOT — EXECUTIVE TRANSACTION AUDIT & LEAK REPORT
 Generated: ${new Date().toUTCString()}
 Security: Authenticated via JWT Session
-PAIR Human-in-the-Loop Standard: ENFORCED
+PAIR-informed human-in-the-loop prototype — confirmation required in this demo UI
 
 ---
 ## Executive Summary
@@ -349,7 +349,7 @@ Cashflow Copilot Financial Intelligence Engine
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span className="text-slate-400">Cashflow Copilot · Google PAIR FinTech Reference</span>
+            <span className="text-slate-400">Cashflow Copilot · PAIR-informed prototype (not a Google product)</span>
           </div>
           <div className="flex items-center gap-4 text-[11px] text-slate-400">
             <span>Server: Express on Port 3000</span>

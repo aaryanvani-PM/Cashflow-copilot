@@ -34,7 +34,7 @@ export const HeroToolbar: React.FC<HeroToolbarProps> = ({
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-emerald-400 mb-1">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Google PAIR-Compliant Financial Intelligence</span>
+              <span>Google PAIR-informed Financial Intelligence</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Actionable Transaction Intelligence & Leak Prevention
@@ -123,7 +123,7 @@ export const HeroToolbar: React.FC<HeroToolbarProps> = ({
               {formatCurrency(realizedSavingsINR, currency)}
               <span className="text-xs text-slate-400 font-normal ml-1">/mo</span>
             </div>
-            <div className="text-xs text-slate-400 mt-1">Safeguards executed via PAIR</div>
+            <div className="text-xs text-slate-400 mt-1">Confirmation step in this prototype (PAIR-informed)</div>
           </div>
 
           <div className="bg-[#111827]/80 border border-slate-800/90 rounded-xl p-4">

@@ -83,7 +83,7 @@ Date: ${leak.executedAt || new Date().toISOString()}
 Merchant: ${leak.merchantName}
 Leak Type: ${leak.category.toUpperCase()}
 Monthly Savings Secured: ₹${leak.monthlyImpactINR}/mo (Annual: ₹${leak.annualSavingsINR})
-Human Authorization: VERIFIED (PAIR Principle Satisfied)
+Human confirmation recorded in this prototype UI (PAIR-informed, not certified)
 
 Remediation Actions Executed:
 1. Merchant formal dispute/cancellation draft prepared and queued.
@@ -115,7 +115,7 @@ Cashflow Copilot Autonomous Financial Safeguards`;
             <div className="flex items-center gap-2 mb-1">
               <span className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Google PAIR Staged Remediation
+                Staged remediation (PAIR-informed)
               </span>
               <span className="text-xs text-slate-400 font-mono">
                 {leak.confidenceScore}% Confidence
@@ -146,7 +146,7 @@ Cashflow Copilot Autonomous Financial Safeguards`;
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div className="text-xs text-slate-300 space-y-1">
-              <div className="font-semibold text-white">Google PAIR Human-in-the-Loop Principle</div>
+              <div className="font-semibold text-white">Human-in-the-loop principle (PAIR-informed)</div>
               <p className="text-slate-400 leading-relaxed">
                 Autonomous AI agents must never move funds, alter contracts, or revoke subscriptions
                 without human review. Below, Copilot has pre-staged the exact remedy; verify the draft and payment rule before authorizing.
